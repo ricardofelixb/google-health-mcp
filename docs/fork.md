@@ -97,6 +97,14 @@ There is no endpoint to poll an operation, so the caller is told to check first.
 | `tests/test_fork_write_setting.py` | setting, consent scopes, doctor finding |
 | `tests/test_fork_writes.py` | each type's exact path and body, delete and its ownership check, cache refresh, refusals, error text, scope/writer parity, registration |
 
+**Runtime dependency.** `pyproject.toml` carries `tzdata==2026.6`, marked
+`sys_platform == 'win32'`. Windows ships no tz database, so without the wheel
+`ZoneInfo("Asia/Tokyo")` raises `ZoneInfoNotFoundError`, `account_zone()` falls
+back to the host's zone, and a write given a named account zone goes out at the
+wrong UTC instant and offset. Linux and macOS ship the database, and upstream is
+read-only and never names an account zone, so the pin stays fork-only: keep it
+through an upstream merge.
+
 **Hook lines in upstream files** (each marked `# fork` or `Fork`):
 
 - `src/google_health_mcp/config.py`: `write_mode_from()` and `WRITE_MODE`, below `OFFLINE_MODE`.
