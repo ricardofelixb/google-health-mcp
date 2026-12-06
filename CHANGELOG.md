@@ -25,6 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A first sync of heart rate through the day covers the last 30 days. For older history, run `google-health-mcp sync --types heart_rate_intraday --since <date>`. For active minutes on days synced before this release, run `google-health-mcp sync --types activity --since <date>`.
 - This release asks for no new permission.
 
+### Packaging
+
+- The repository no longer carries a Dockerfile. No image was ever published from it. Install from PyPI (`pip install google-health-mcp` / `uvx google-health-mcp`).
+
 ## 1.13.0 - 2026-11-22
 
 This release reads more of what Google holds: heart-rate zones, sedentary periods, altitude, swim lengths, breathing by sleep stage, and each food and drink you log. What you change or delete in the app now changes in the cache too, and a new rebuild shows anything else that differs from Google. This release asks for no new permission.
