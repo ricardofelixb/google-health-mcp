@@ -60,6 +60,21 @@ def _days(tmp_db):
     return db.query_day_lists(tmp_db, "heart_rate_intraday", "2026-01-01", "2026-12-31")
 
 
+class _WindowsDatetime(datetime):
+    """A host whose local conversion refuses a pre-epoch date the way Windows does.
+
+    On Linux `astimezone()` raises `ValueError` or `OverflowError` at the first
+    representable date; on Windows the same conversion raises `OSError` with
+    errno 22. Standing in for Windows keeps the fallback under test on the
+    hosts that do not fail this way.
+    """
+
+    def astimezone(self, tz=None):
+        if self.date() < date(1970, 1, 1):
+            raise OSError(22, "Invalid argument")
+        return super().astimezone(tz)
+
+
 class TestTheSync:
     def test_it_asks_for_five_minute_buckets_between_local_midnights(self, tmp_db):
         """With the day of margin either side that every day-list type asks for."""
@@ -70,6 +85,14 @@ class TestTheSync:
             datetime(2026, 3, 18, tzinfo=_LOCAL),
             300,
         )
+
+    def test_the_window_survives_a_local_conversion_the_os_refuses(self, tmp_db):
+        """A backfill from `date.min` keeps its window whatever the host's conversion raises."""
+        with patch.object(google_sync, "datetime", _WindowsDatetime):
+            _, roll_up = _sync(tmp_db, [], start=date.min, end=date.min)
+        start, end = roll_up.call_args.args[1:3]
+        assert start.date() == date.min
+        assert end.date() == date.min + timedelta(days=2)
 
     def test_only_the_days_asked_for_are_stored(self, tmp_db):
         _sync(
