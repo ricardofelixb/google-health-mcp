@@ -15,7 +15,7 @@ Kinds:
 - **What**: `health_get_heart_rate_intraday` returns heart rate through a night or a day, min/avg/max per 5 to 60 minutes with the peak's time, so an agent can tell when the pulse was high. `health_get_activity` fills its active-minute columns from Google's `active-minutes` daily rollup.
 - **Location**:
   - `src/google_health_mcp/api.py`: `roll_up`, a rollup over buckets of physical time.
-  - `src/google_health_mcp/tools/google_sync.py`: `sync_heart_rate_intraday` and its two registry entries; the active-minute columns in `sync_activity`.
+  - `src/google_health_mcp/tools/google_sync.py`: `sync_heart_rate_intraday` and its two registry entries; the active-minute columns in `sync_activity`. Its `_local_midnight` falls back to UTC for a day whose local midnight the host refuses: at the first representable date Windows raises `OSError` where other hosts raise `ValueError` or `OverflowError`.
   - `src/google_health_mcp/db.py`: table `heart_rate_intraday` (a day-list table), `save_heart_rate_intraday`, `latest_sleep_window`.
   - `src/google_health_mcp/config.py`: `heart_rate_intraday` in `CACHED_DATA_TYPES`; `heart-rate` and `active-minutes` in `GOOGLE_SCOPE_READERS`.
   - `src/google_health_mcp/tools/heart_tools.py`: the tool.
@@ -96,6 +96,14 @@ There is no endpoint to poll an operation, so the caller is told to check first.
 | `src/google_health_mcp/fork/write_tools.py` | the MCP tools; registers them at import only when on |
 | `tests/test_fork_write_setting.py` | setting, consent scopes, doctor finding |
 | `tests/test_fork_writes.py` | each type's exact path and body, delete and its ownership check, cache refresh, refusals, error text, scope/writer parity, registration |
+
+**Runtime dependency.** `pyproject.toml` carries `tzdata==2026.6`, marked
+`sys_platform == 'win32'`. Windows ships no tz database, so without the wheel
+`ZoneInfo("Asia/Tokyo")` raises `ZoneInfoNotFoundError`, `account_zone()` falls
+back to the host's zone, and a write given a named account zone goes out at the
+wrong UTC instant and offset. Linux and macOS ship the database, and upstream is
+read-only and never names an account zone, so the pin stays fork-only: keep it
+through an upstream merge.
 
 **Hook lines in upstream files** (each marked `# fork` or `Fork`):
 

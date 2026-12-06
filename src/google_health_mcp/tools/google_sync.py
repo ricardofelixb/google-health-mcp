@@ -954,11 +954,13 @@ def _local_midnight(day: date) -> datetime:
     """The host's midnight starting `day`, as an aware datetime.
 
     UTC's, for a day too early to convert: no reading is that old, and the
-    conversion raises at the first representable date.
+    conversion raises at the first representable date. The exception is the
+    host's: `ValueError` or `OverflowError` where the conversion overflows, and
+    `OSError` on Windows, which refuses a local time it will not represent.
     """
     try:
         return datetime(day.year, day.month, day.day).astimezone()
-    except (ValueError, OverflowError):
+    except (OSError, OverflowError, ValueError):
         return datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
 
 
